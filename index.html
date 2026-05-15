@@ -24,7 +24,7 @@
       align-items: center; justify-content: flex-end;
       padding-bottom: 48px;
     }
-    #status { color: rgba(255,255,255,0.6); font-size: 12px; }
+    #status { color: #333; font-size: 14px; padding: 16px; }
     #safari-hint {
       display: none;
       position: fixed; inset: 0;
@@ -62,10 +62,12 @@
     const isStandaloneIOS = window.navigator.standalone === true;
     const isStandaloneAndroid = window.matchMedia('(display-mode: standalone)').matches;
 
+    status.textContent = `iOS:${isIOS} Chrome:${isChrome} Standalone:${isStandaloneIOS}`;
+
     if (isIOS && isChrome) {
       document.getElementById('safari-hint').style.display = 'flex';
     } else if (isIOS && !isStandaloneIOS) {
-      // Safari but not installed — white screen
+      // Safari but not installed — white screen with debug
     } else {
       bg.style.display = 'block';
       bg.style.backgroundImage = `url(${BG_URL})`;
