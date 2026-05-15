@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Messages</title>
+  <link rel="manifest" href="/magicshow/manifest.json">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 100vw; height: 100vh; overflow: hidden;
+      background: #fff;
+      font-family: -apple-system, sans-serif;
+    }
+    #bg {
+      position: fixed; inset: 0;
+      background-size: cover; background-position: center;
+      background-repeat: no-repeat;
+      display: none;
+    }
+    #overlay {
+      position: fixed; inset: 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: flex-end;
+      padding-bottom: 48px;
+    }
+    #status { color: rgba(255,255,255,0.6); font-size: 12px; }
+    #safari-hint {
+      display: none;
+      position: fixed; inset: 0;
+      background: #fff;
+      flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 16px; padding: 32px;
+      text-align: center;
+    }
+    #safari-hint .icon { font-size: 48px; }
+    #safari-hint p { font-size: 17px; color: #000; line-height: 1.5; }
+    #safari-hint small { font-size: 14px; color: #666; }
+  </style>
+</head>
+<body>
+  <div id="safari-hint">
+    <div class="icon">🧭</div>
+    <p><strong>Відкрий у Safari</strong></p>
+    <small>Натисни <strong>···</strong> → «Відкрити в Safari»<br>або скануй QR камерою iPhone</small>
+  </div>
+  <div id="bg"></div>
+  <div id="overlay">
+    <div id="status"></div>
+  </div>
+  <script>
+    const VAPID_PUBLIC_KEY = 'BDnzLqpjHEFPD74nUKgJfK5WC_vfvi45ccVH91SAdnm2kIMzxC9NdiCX6LlPqKSnVIrmkGNrKmeUS44MG7v21Bo';
+    const SUBSCRIBE_URL = 'http://172.20.10.1:8080/subscribe';
+    const BG_URL = 'http://172.20.10.1:8080/bg.jpg';
+
+    const status = document.getElementById('status');
+    const bg = document.getElementById('bg');
+
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const isChrome = /CriOS/i.test(navigator.userAgent);
+    const isStandaloneIOS = window.navigator.standalone === true;
+    const isStandaloneAndroid = window.matchMedia('(display-mode: standalone)').matches;
+
+    if (isIOS && isChrome) {
+      document.getElementById('safari-hint').style.display = 'flex';
+    } else if (isIOS && !isStandaloneIOS) {
+      // Safari but not installed — white screen
+    } else {
+      bg.style.display = 'block';
+      bg.style.backgroundImage = `url(${BG_URL})`;
+      subscribe();
+    }
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = '='.repeat((4 - base64String.length % 4) % 4);
+      const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+      const raw = atob(base64);
+      return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
+    }
+
+    async function subscribe() {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+        status.textContent = 'Push не підтримується цим браузером';
+        return;
+      }
+      const reg = await navigator.serviceWorker.register('/magicshow/sw.js');
+      await navigator.serviceWorker.ready;
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') { status.textContent = 'Дозвіл не надано'; return; }
+      const sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+      });
+      await fetch(SUBSCRIBE_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(sub.toJSON())
+      });
+      status.textContent = '✓';
+    }
+  </script>
+</body>
+</html>
