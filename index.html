@@ -24,7 +24,18 @@
       align-items: center; justify-content: flex-end;
       padding-bottom: 48px;
     }
-    #status { color: #333; font-size: 14px; padding: 16px; }
+    #status { color: rgba(255,255,255,0.7); font-size: 12px; }
+    #allow-btn {
+      display: none;
+      padding: 16px 32px;
+      background: #fff;
+      color: #000;
+      border: none;
+      border-radius: 16px;
+      font-size: 17px;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
     #safari-hint {
       display: none;
       position: fixed; inset: 0;
@@ -47,6 +58,7 @@
   </div>
   <div id="bg"></div>
   <div id="overlay">
+    <button id="allow-btn" onclick="onAllow()">Брати участь</button>
     <div id="status"></div>
   </div>
   <script>
@@ -62,16 +74,19 @@
     const isStandaloneIOS = window.navigator.standalone === true;
     const isStandaloneAndroid = window.matchMedia('(display-mode: standalone)').matches;
 
-    status.textContent = `iOS:${isIOS} Chrome:${isChrome} Standalone:${isStandaloneIOS}`;
-
     if (isIOS && isChrome) {
       document.getElementById('safari-hint').style.display = 'flex';
     } else if (isIOS && !isStandaloneIOS) {
-      // Safari but not installed — white screen with debug
+      // Safari but not installed — white screen
     } else {
       bg.style.display = 'block';
       bg.style.backgroundImage = `url(${BG_URL})`;
-      subscribe();
+      document.getElementById('allow-btn').style.display = 'block';
+    }
+
+    async function onAllow() {
+      document.getElementById('allow-btn').style.display = 'none';
+      await subscribe();
     }
 
     function urlBase64ToUint8Array(base64String) {
